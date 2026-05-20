@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      // Bootstrapped admin
+      return isVerified() && request.auth.token.email == 'mythicop269@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Projects Collection ---
+    match /projects/{projectId} {
+      function isValidProject(data) {
+        return data.title is string && data.title.size() <= 100 &&
+               data.description is string && data.description.size() <= 1000 &&
+               data.tech is list && data.tech.size() <= 20 &&
+               data.image is string && data.image.size() <= 500 &&
+               (data.github == null || (data.github is string && data.github.size() <= 500)) &&
+               (data.demo == null || (data.demo is string && data.demo.size() <= 500)) &&
+               (data.order == null || data.order is number);
+      }
+
+      allow list: if true; // Publicly viewable list
+      allow get: if isValidId(projectId);
+      
+      allow create: if isAdmin() && isValidProject(incoming()) && (incoming().createdAt == request.time);
+      allow update: if isAdmin() && isValidProject(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // --- Messages Collection ---
+    match /messages/{messageId} {
+      function isValidMessage(data) {
+        return data.name is string && data.name.size() <= 100 &&
+               data.email is string && data.email.size() <= 100 && data.email.matches('^[^@]+@[^@]+\\.[^@]+$') &&
+               data.message is string && data.message.size() <= 2000 &&
+               data.createdAt == request.time;
+      }
+
+      allow create: if isValidMessage(incoming());
+      allow list, get, update, delete: if isAdmin();
+    }
+  }
+}

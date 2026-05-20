@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Portfolio Project",
+      "description": "A project showcased in the portfolio",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Project title" },
+        "description": { "type": "string", "description": "Project description" },
+        "tech": { "type": "array", "description": "Tech stack used", "items": { "type": "string" } },
+        "image": { "type": "string", "description": "URL to project image" },
+        "github": { "type": "string", "description": "GitHub repository URL" },
+        "demo": { "type": "string", "description": "Live demo URL" },
+        "order": { "type": "number", "description": "Display order" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "tech", "image"]
+    },
+    "Message": {
+      "title": "Contact Message",
+      "description": "A message from the contact form",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "projects": {
+      "schema": "Project",
+      "description": "Publicly viewable projects"
+    },
+    "messages": {
+      "schema": "Message",
+      "description": "Private messages from visitors"
+    }
+  }
+}
